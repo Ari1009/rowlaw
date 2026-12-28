@@ -35,6 +35,7 @@ INSERT INTO order_items
 SELECT row_number() OVER (), o.id, p.id, 1 + floor(random() * 4)::int, p.price, 0
 FROM orders o CROSS JOIN LATERAL generate_series(1, 1 + (o.id * 7 % 4)::int) n
 JOIN products p ON p.id = 1 + (o.id * 31 + n * 17) % 120;
+CREATE INDEX ON order_items (order_id);
 UPDATE order_items SET line_total = quantity * unit_price;
 UPDATE orders o SET total = (SELECT sum(line_total) FROM order_items i WHERE i.order_id = o.id);
 
@@ -42,6 +43,5 @@ INSERT INTO payments
 SELECT row_number() OVER (), id, total, (ARRAY['upi','card','cash'])[1 + floor(random() * 3)::int], placed_at + random() * interval '1 hour'
 FROM orders WHERE status IN ('paid', 'shipped', 'delivered');
 
-CREATE INDEX ON order_items (order_id);
 CREATE INDEX ON payments (order_id);
 ANALYZE;
