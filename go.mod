@@ -1,6 +1,6 @@
 module github.com/Ari1009/rowlaw
 
-go 1.26.3
+go 1.25.0
 
 require (
 	github.com/jackc/pgx/v5 v5.14.1
