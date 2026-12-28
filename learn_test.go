@@ -69,3 +69,12 @@ func TestLearnIgnoresWhatTheSchemaEnforces(t *testing.T) {
 		}
 	}
 }
+
+func TestLearnBigNumbers(t *testing.T) {
+	db := testDB(t, "shop.sql")
+	run(t, db, `CREATE TABLE tracks (id int PRIMARY KEY, bytes int, millis int, plays int);
+		INSERT INTO tracks SELECT i, 2000000000 + i, 1900000000 + i * 7 % 50, i % 9 FROM generate_series(1, 100) i`)
+	if _, err := Learn(context.Background(), db); err != nil {
+		t.Fatal(err)
+	}
+}

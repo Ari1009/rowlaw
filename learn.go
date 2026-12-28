@@ -310,7 +310,8 @@ func (l *learner) withinRow(t *table) error {
 					continue
 				}
 				for op, word := range map[string]string{"*": "times", "+": "plus"} {
-					e := a.sql + " " + op + " " + b.sql
+					// As numeric, because two integers can add up to more than an integer.
+					e := a.sql + "::numeric " + op + " " + b.sql
 					guesses = append(guesses, comparison{sum.sql, "=", e, func(rows int64) {
 						l.add(aboutTotals, t, rows, sum.name+"-adds-up", fmt.Sprintf("%s is %s %s %s", sum.name, a.name, word, b.name), sum.sql+" = "+e)
 					}})
