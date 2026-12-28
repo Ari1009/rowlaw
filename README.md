@@ -2,6 +2,10 @@
 
 Finds the rules your Postgres database already follows, and stops an AI agent from breaking them.
 
+![Claude Code tries to mark an order as paid. rowlaw stops it because the order has no payment, asks the person, and undoes the change.](.github/demo.gif)
+
+<sub>A real session in Claude Code on the test shop, with the waiting shortened.</sub>
+
 Most rules about data never make it into the schema. "A paid order has a payment" or "the total is the sum of its lines" lives in the application, or in someone's head. rowlaw reads the data, works out rules like these, and writes them to a file you can edit. After that it can check them whenever you like, or stand between an agent and the database.
 
 ```
