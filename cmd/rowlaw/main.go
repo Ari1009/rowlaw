@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"os/signal"
+	"slices"
 
 	"github.com/Ari1009/rowlaw"
 	"github.com/jackc/pgx/v5"
@@ -17,8 +18,10 @@ const usage = `rowlaw finds the rules your Postgres database already follows.
 
   rowlaw learn [-o rules.yaml] [DATABASE_URL]   find rules and save them
   rowlaw check [-rules rules.yaml] [DATABASE_URL]   see if any rule is broken
+  rowlaw serve [-rules rules.yaml] [-max-rows 100] [DATABASE_URL]
+                                                let an AI agent in, and stop changes that break a rule
 
-DATABASE_URL can also be an environment variable. Both commands only read.
+DATABASE_URL can also be an environment variable. learn and check only read.
 `
 
 // errBroken means the check worked and found broken rules.
@@ -38,9 +41,9 @@ func main() {
 }
 
 func run(ctx context.Context, args []string) error {
-	if len(args) == 0 || args[0] != "learn" && args[0] != "check" {
+	if len(args) == 0 || !slices.Contains([]string{"learn", "check", "serve"}, args[0]) {
 		fmt.Fprint(os.Stderr, usage)
-		return errors.New("say learn or check")
+		return errors.New("say learn, check or serve")
 	}
 	flags := flag.NewFlagSet(args[0], flag.ContinueOnError)
 	flags.Usage = func() { fmt.Fprint(os.Stderr, usage) }
@@ -49,6 +52,10 @@ func run(ctx context.Context, args []string) error {
 		name = "o"
 	}
 	path := flags.String(name, "rules.yaml", "the rules file")
+	var maxRows int64
+	if args[0] == "serve" {
+		flags.Int64Var(&maxRows, "max-rows", 100, "ask a person before changing more rows than this, 0 for no limit")
+	}
 	if err := flags.Parse(args[1:]); err != nil {
 		return err
 	}
@@ -58,6 +65,9 @@ func run(ctx context.Context, args []string) error {
 	}
 	if url == "" {
 		return errors.New("no database: give its address or set DATABASE_URL")
+	}
+	if args[0] == "serve" {
+		return serve(ctx, url, *path, maxRows)
 	}
 	db, err := pgx.Connect(ctx, url)
 	if err != nil {
