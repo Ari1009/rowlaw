@@ -207,7 +207,11 @@ func rows(n int64) string {
 }
 
 func saved(c *rowlaw.Change) *mcp.CallToolResult {
-	text := "Saved.\n" + problems(c)
+	text := "Saved.\n"
+	if c.TooMany || len(c.Broken) > 0 {
+		text = "Saved, because the person agreed to it.\n"
+	}
+	text += problems(c)
 	for _, r := range c.Results {
 		if len(r.Rows) > 0 {
 			text += toJSON(r) + "\n"

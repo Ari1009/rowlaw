@@ -24,7 +24,7 @@ func TestServe(t *testing.T) {
 			saved bool
 			says  string
 		}{
-			"yes":        {&mcp.ElicitResult{Action: "accept", Content: map[string]any{"save": true}}, true, "Saved"},
+			"yes":        {&mcp.ElicitResult{Action: "accept", Content: map[string]any{"save": true}}, true, "the person agreed"},
 			"unticked":   {&mcp.ElicitResult{Action: "accept", Content: map[string]any{"save": false}}, false, "did not agree"},
 			"no":         {&mcp.ElicitResult{Action: "decline"}, false, "did not agree"},
 			"cannot ask": {nil, false, "cannot ask"},
