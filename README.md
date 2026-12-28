@@ -1,8 +1,8 @@
 # rowlaw
 
-Finds the rules your Postgres database already follows, and tells you when something breaks them.
+Finds the rules your Postgres database already follows, and stops an AI agent from breaking them.
 
-Most rules about data never make it into the schema. "A paid order has a payment" or "the total is the sum of its lines" lives in the application, or in someone's head. rowlaw reads the data, works out rules like these, and writes them to a file you can edit. After that it can check them whenever you like.
+Most rules about data never make it into the schema. "A paid order has a payment" or "the total is the sum of its lines" lives in the application, or in someone's head. rowlaw reads the data, works out rules like these, and writes them to a file you can edit. After that it can check them whenever you like, or stand between an agent and the database.
 
 ```
 $ rowlaw learn postgres://localhost/shop
@@ -18,7 +18,7 @@ $ rowlaw check postgres://localhost/shop
 BROKEN  orders: it has a row in payments exactly when status is delivered, paid or shipped  (1 rows)
 ```
 
-It is early: `learn` and `check` work, and the rules file may still change.
+It is early, and the rules file may still change.
 
 ## Install
 
@@ -43,7 +43,39 @@ rules:
 
 `must` is plain SQL about one row of the table, so you can write your own rules too. Add `when` to limit a rule to some rows. A condition that comes out as NULL counts as kept, as in a CHECK constraint.
 
-`rowlaw check` exits with 1 if a rule is broken and 2 if it could not run, so it fits in CI or a cron job. Both commands work in a read-only transaction. `learn` scans whole tables several times, so point it at a copy or a replica if the database is large and busy.
+`rowlaw check` exits with 1 if a rule is broken and 2 if it could not run, so it fits in CI or a cron job. `learn` and `check` work in a read-only transaction. `learn` scans whole tables several times, so point it at a copy or a replica if the database is large and busy.
+
+### With an AI agent
+
+`rowlaw serve` is an [MCP](https://modelcontextprotocol.io) server. Give it to the agent instead of the database address. In Claude Code:
+
+```
+claude mcp add rowlaw -e DATABASE_URL=postgres://agent:secret@localhost/shop -- rowlaw serve -rules /path/to/rules.yaml
+```
+
+The agent gets three tools: `query` only reads, `rules` lists the rules, and `change` writes. A change runs in a transaction, every rule is checked, and only then is it saved. If a rule would break, everything is undone and you are asked:
+
+```
+The agent wants to change your database. Nothing is saved yet.
+
+Breaks a rule on orders: it has a row in payments exactly when status is delivered, paid or shipped (1 row)
+orders: 1 row updated
+
+It says: The customer says they paid.
+
+UPDATE orders SET status = 'paid' WHERE id = 6
+```
+
+You are also asked when a change touches more than 100 rows, cascades included, because deleting everything breaks few rules. Set another limit with `-max-rows`. If the app cannot ask you, the change is refused.
+
+Some things to know before you rely on it:
+
+- **Give it its own database user**, with rights only on the tables it needs, and never a superuser. rowlaw judges the data, not which functions are called, and a function can do things a transaction cannot undo.
+- **Keep the database password away from the agent.** If it can run shell commands and find the password, it can go around rowlaw.
+- Rules are read once, at the start. An agent that can edit `rules.yaml` could loosen them for the next start.
+- Every change checks every rule, which reads whole tables. That takes about a quarter of a second on the 5,000-order test shop, and longer on a large database.
+- Only `INSERT`, `UPDATE`, `DELETE` and `MERGE` are let through, so the agent cannot alter the schema.
+- Two changes through rowlaw cannot break a rule together. A change through rowlaw and one from your own application, at the same moment, still can.
 
 ### In Go tests
 
