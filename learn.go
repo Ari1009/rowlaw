@@ -13,6 +13,9 @@ import (
 const (
 	// fewest is how many rows have to follow a rule before it is believed.
 	fewest = 20
+	// fewestUnique is the same for text without duplicates. In a short table
+	// even the cities can all be different.
+	fewestUnique = 100
 	// mostValues is how many different values a column can have and still look
 	// like a fixed list, such as a status.
 	mostValues = 12
@@ -163,11 +166,11 @@ func (l *learner) columns(t *table) error {
 				l.add(aboutValues, t, f.filled, c.name+"-not-negative", c.name+" is never negative", c.sql+" >= 0")
 			}
 		}
-		if f.distinct == f.filled && !t.isUnique(c.name) && (c.kind == text || c.key) {
+		if f.distinct == f.filled && !t.isUnique(c.name) && (c.key || c.kind == text && f.filled >= fewestUnique) {
 			l.add(aboutLinks, t, f.filled, c.name+"-unique", "no two rows have the same "+c.name,
 				fmt.Sprintf("%s NOT IN (SELECT %[1]s FROM %s WHERE %[1]s IS NOT NULL GROUP BY 1 HAVING count(*) > 1)", c.sql, t.sql))
 		}
-		if c.kind == text && f.distinct > 1 && f.distinct <= mostValues && f.filled/f.distinct >= 5 {
+		if c.kind == text && f.distinct > 1 && f.distinct <= mostValues && f.filled/f.distinct >= fewest {
 			if err := l.list(t, c, f); err != nil {
 				return err
 			}
