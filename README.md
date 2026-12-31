@@ -8,6 +8,8 @@ AI agents write valid SQL that leaves your data wrong: an order marked paid with
 
 rowlaw works the rules out from the data you already have. Then it stands between the agent and the database, and **undoes any change that breaks one, unless you say yes**.
 
+**[Try to break a shop in your browser](https://rowlaw-site.vercel.app)**. You play the careless agent, against the real rowlaw on a real Postgres. Nothing to install.
+
 ![Claude Code tries to mark an order as paid. rowlaw stops it because the order has no payment, asks the person, and undoes the change.](.github/demo.gif)
 
 <sub>A real session in Claude Code on the test shop, with the waiting shortened.</sub>
