@@ -181,6 +181,10 @@ docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=rowlaw postgres:18
 ROWLAW_TEST_DB=postgres://postgres:rowlaw@localhost:5432/postgres go test ./...
 ```
 
+## Support
+
+rowlaw is free and stays free. If it saved your data, you can [sponsor my work](https://github.com/sponsors/Ari1009).
+
 ## License
 
 MIT
